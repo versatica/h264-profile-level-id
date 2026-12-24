@@ -1,4 +1,4 @@
-import { Logger } from './Logger';
+import { Logger } from './Logger.js';
 
 const logger = new Logger();
 
@@ -335,7 +335,7 @@ export function profileLevelIdToString(
 			// Level 1_b is not allowed for other profiles.
 			default: {
 				logger.warn(
-					`profileLevelIdToString() | Level 1_b not is allowed for profile ${profile_level_id.profile}`
+					`profileLevelIdToString() | Level 1_b is not allowed for profile ${profile_level_id.profile}`
 				);
 
 				return undefined;
@@ -524,20 +524,23 @@ export function levelToString(level: Level): string | undefined {
  * if the key is present but the string is invalid.
  */
 export function parseSdpProfileLevelId(
-	params: any = {}
+	params: Record<string, unknown> = {}
 ): ProfileLevelId | undefined {
 	const profile_level_id = params['profile-level-id'];
 
-	return profile_level_id
-		? parseProfileLevelId(profile_level_id)
-		: DefaultProfileLevelId;
+	return profile_level_id === undefined
+		? DefaultProfileLevelId
+		: parseProfileLevelId(profile_level_id as string);
 }
 
 /**
  * Returns true if the codec parameters have the same H264 profile, i.e. the
  * same H264 profile (Baseline, High, etc).
  */
-export function isSameProfile(params1: any = {}, params2: any = {}): boolean {
+export function isSameProfile(
+	params1: Record<string, unknown> = {},
+	params2: Record<string, unknown> = {}
+): boolean {
 	const profile_level_id_1 = parseSdpProfileLevelId(params1);
 	const profile_level_id_2 = parseSdpProfileLevelId(params2);
 
@@ -553,18 +556,79 @@ export function isSameProfile(params1: any = {}, params2: any = {}): boolean {
  * same H264 profile (Baseline, High, etc) and same level.
  */
 export function isSameProfileAndLevel(
-	params1: any = {},
-	params2: any = {}
+	params1: Record<string, unknown> = {},
+	params2: Record<string, unknown> = {}
 ): boolean {
 	const profile_level_id_1 = parseSdpProfileLevelId(params1);
 	const profile_level_id_2 = parseSdpProfileLevelId(params2);
 
-	// Compare H264 profiles, but not levels.
+	// Compare H264 profiles and levels.
 	return Boolean(
 		profile_level_id_1 &&
 		profile_level_id_1.profile === profile_level_id_2?.profile &&
 		profile_level_id_1.level == profile_level_id_2?.level
 	);
+}
+
+/**
+ * Returns true if the profile defined in subset is a valid subset of the
+ * profile defined in superset according to ITU-T H.264 Annex A.2.
+ */
+export function isProfileSubsetOf(
+	subset: Record<string, unknown> = {},
+	superset: Record<string, unknown> = {}
+): boolean {
+	const subset_profile_level_id = parseSdpProfileLevelId(subset);
+	const superset_profile_level_id = parseSdpProfileLevelId(superset);
+
+	if (!subset_profile_level_id || !superset_profile_level_id) {
+		return false;
+	}
+
+	const subset_profile: Profile = subset_profile_level_id.profile;
+	const superset_profile: Profile = superset_profile_level_id.profile;
+
+	if (subset_profile === superset_profile) {
+		return true;
+	}
+
+	// Evaluates whether the subset profile is a valid subset of the superset
+	// profile according to ITU-T H.264 Annex A.2.
+	switch (superset_profile) {
+		case Profile.ConstrainedBaseline: {
+			return false;
+		}
+
+		case Profile.Baseline:
+		case Profile.Main: {
+			return subset_profile === Profile.ConstrainedBaseline;
+		}
+
+		case Profile.ConstrainedHigh: {
+			return subset_profile === Profile.ConstrainedBaseline;
+		}
+
+		case Profile.High: {
+			return (
+				subset_profile === Profile.ConstrainedBaseline ||
+				subset_profile === Profile.Main ||
+				subset_profile === Profile.ConstrainedHigh
+			);
+		}
+
+		case Profile.PredictiveHigh444: {
+			return (
+				subset_profile === Profile.ConstrainedBaseline ||
+				subset_profile === Profile.Main ||
+				subset_profile === Profile.ConstrainedHigh ||
+				subset_profile === Profile.High
+			);
+		}
+
+		default: {
+			return false;
+		}
+	}
 }
 
 /**
@@ -587,14 +651,14 @@ export function isSameProfileAndLevel(
  * level-asymmetry-allowed.
  */
 export function generateProfileLevelIdStringForAnswer(
-	local_supported_params: any = {},
-	remote_offered_params: any = {}
+	local_supported_params: Record<string, unknown> = {},
+	remote_offered_params: Record<string, unknown> = {}
 ): string | undefined {
 	// If both local and remote params do not contain profile-level-id, they are
 	// both using the default profile. In this case, don't return anything.
 	if (
-		!local_supported_params['profile-level-id'] &&
-		!remote_offered_params['profile-level-id']
+		local_supported_params['profile-level-id'] === undefined &&
+		remote_offered_params['profile-level-id'] === undefined
 	) {
 		logger.warn(
 			'generateProfileLevelIdStringForAnswer() | profile-level-id missing in local and remote params'
@@ -688,6 +752,7 @@ export function supportedLevel(
  */
 function byteMaskString(c: string, str: string): number {
 	return (
+		// eslint-disable-next-line @typescript-eslint/prefer-string-starts-ends-with
 		(Number(str[0] === c) << 7) |
 		(Number(str[1] === c) << 6) |
 		(Number(str[2] === c) << 5) |
@@ -706,7 +771,7 @@ function isLessLevel(a: Level, b: Level): boolean {
 	}
 
 	if (b === Level.L1_b) {
-		return a !== Level.L1;
+		return a === Level.L1;
 	}
 
 	return a < b;
@@ -716,7 +781,9 @@ function minLevel(a: Level, b: Level): Level {
 	return isLessLevel(a, b) ? a : b;
 }
 
-function isLevelAsymmetryAllowed(params: any = {}): boolean {
+function isLevelAsymmetryAllowed(
+	params: Record<string, unknown> = {}
+): boolean {
 	const level_asymmetry_allowed = params['level-asymmetry-allowed'];
 
 	return (
