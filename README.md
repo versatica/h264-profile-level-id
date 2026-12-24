@@ -2,6 +2,7 @@
 
 [![][npm-shield-h264-profile-level-id]][npm-h264-profile-level-id]
 [![][github-actions-shield-h264-profile-level-id]][github-actions-h264-profile-level-id]
+[![][github-actions-shield-h264-profile-level-id-npm-publish]][github-actions-h264-profile-level-id-npm-publish]
 [![][opencollective-shield-mediasoup]][opencollective-mediasoup]
 
 TypeScript utility to process [H264](https://tools.ietf.org/html/rfc6184) `profile-level-id` values based on Google's libwebrtc C++ code:
@@ -32,6 +33,7 @@ import {
   parseSdpProfileLevelId,
   isSameProfile,
   isSameProfileAndLevel,
+  isProfileSubsetOf,
   generateProfileLevelIdStringForAnswer,
   supportedLevel,
 } from 'h264-profile-level-id';
@@ -122,7 +124,9 @@ Return a human friendly name for the given level.
 ### Function `parseSdpProfileLevelId()`
 
 ```ts
-parseSdpProfileLevelId(params: any = {}): ProfileLevelId | undefined
+parseSdpProfileLevelId(
+	params: Record<string, unknown> = {}
+): ProfileLevelId | undefined
 ```
 
 Parse profile level id that is represented as a string of 3 hex bytes contained in an SDP key-value map. A default profile level id will be returned if the `profile-level-id` key is missing. Nothing will be returned if the key is present but the string is invalid.
@@ -130,7 +134,10 @@ Parse profile level id that is represented as a string of 3 hex bytes contained 
 ### Function `isSameProfile()`
 
 ```ts
-isSameProfile(params1: any = {}, params2: any = {}): boolean
+isSameProfile(
+	params1: Record<string, unknown> = {},
+	params2: Record<string, unknown> = {}
+): boolean
 ```
 
 Return true if the codec parameters have the same H264 profile, i.e. the same H264 profile (Baseline, High, etc).
@@ -138,17 +145,31 @@ Return true if the codec parameters have the same H264 profile, i.e. the same H2
 ### Function `isSameProfileAndLevel()`
 
 ```ts
-isSameProfileAndLevel(params1: any = {}, params2: any = {}): boolean
+isSameProfileAndLevel(
+	params1: Record<string, unknown> = {},
+	params2: Record<string, unknown> = {}
+): boolean
 ```
 
 Return true if the codec parameters have the same H264 profile, i.e. the same H264 profile (Baseline, High, etc) and same level.
+
+### Function `isProfileSubsetOf()`
+
+```ts
+isProfileSubsetOf(
+	subset: Record<string, unknown> = {},
+	superset: Record<string, unknown> = {}
+): boolean
+```
+
+Return true if the profile defined in `subset` is a valid subset of the profile defined in `superset` according to ITU-T H.264 Annex A.2.
 
 ### Function `generateProfileLevelIdStringForAnswer()`
 
 ```ts
 generateProfileLevelIdStringForAnswer(
-	local_supported_params: any = {},
-	remote_offered_params: any = {}
+	local_supported_params: Record<string, unknown> = {},
+	remote_offered_params: Record<string, unknown> = {}
 ): string | undefined
 ```
 
@@ -169,7 +190,7 @@ Given that a decoder supports up to a given frame size (in pixels) at up to a gi
 
 ## Usage examples
 
-See the [unit tests](src/tests/test.ts).
+See the [unit tests](src/test/test.ts).
 
 ## Author
 
@@ -183,5 +204,7 @@ Iñaki Baz Castillo [[website](https://inakibaz.me)|[github](https://github.com/
 [npm-h264-profile-level-id]: https://npmjs.org/package/h264-profile-level-id
 [github-actions-shield-h264-profile-level-id]: https://github.com/versatica/h264-profile-level-id/actions/workflows/h264-profile-level-id.yaml/badge.svg?branch=master
 [github-actions-h264-profile-level-id]: https://github.com/versatica/h264-profile-level-id/actions/workflows/h264-profile-level-id.yaml?query=branch%3Amaster
+[github-actions-shield-h264-profile-level-id-npm-publish]: https://github.com/versatica/h264-profile-level-id/actions/workflows/h264-profile-level-id-npm-publish.yaml/badge.svg
+[github-actions-h264-profile-level-id-npm-publish]: https://github.com/versatica/h264-profile-level-id/actions/workflows/h264-profile-level-id-npm-publish.yaml
 [opencollective-shield-mediasoup]: https://img.shields.io/opencollective/all/mediasoup.svg
 [opencollective-mediasoup]: https://opencollective.com/mediasoup/

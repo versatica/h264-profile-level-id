@@ -7,9 +7,10 @@ import {
 	parseSdpProfileLevelId,
 	isSameProfile,
 	isSameProfileAndLevel,
+	isProfileSubsetOf,
 	generateProfileLevelIdStringForAnswer,
 	supportedLevel,
-} from '../';
+} from '../index.js';
 
 describe('parseProfileLevelId()', () => {
 	test('parse level', () => {
@@ -292,6 +293,61 @@ describe('isSameProfileAndLevel()', () => {
 				{ 'profile-level-id': '64002a' }
 			)
 		).toBe(false);
+	});
+});
+
+describe('isProfileSubsetOf()', () => {
+	const params_cb = { 'profile-level-id': '42e01f' };
+	const params_baseline = { 'profile-level-id': '42001f' };
+	const params_main = { 'profile-level-id': '4d001f' };
+	const params_constrained_high = { 'profile-level-id': '640c1f' };
+	const params_high = { 'profile-level-id': '64001f' };
+	const params_high444 = { 'profile-level-id': 'f4001f' };
+
+	test('profile is subset', () => {
+		// Same profile.
+		expect(isProfileSubsetOf(params_cb, params_cb)).toBe(true);
+		expect(isProfileSubsetOf(params_baseline, params_baseline)).toBe(true);
+		expect(isProfileSubsetOf(params_main, params_main)).toBe(true);
+
+		// Constrained Baseline is a subset of almost everything.
+		expect(isProfileSubsetOf(params_cb, params_baseline)).toBe(true);
+		expect(isProfileSubsetOf(params_cb, params_main)).toBe(true);
+		expect(isProfileSubsetOf(params_cb, params_constrained_high)).toBe(true);
+		expect(isProfileSubsetOf(params_cb, params_high)).toBe(true);
+		expect(isProfileSubsetOf(params_cb, params_high444)).toBe(true);
+
+		// Main is a subset of High and High 4:4:4 profiles.
+		expect(isProfileSubsetOf(params_main, params_high)).toBe(true);
+		expect(isProfileSubsetOf(params_main, params_high444)).toBe(true);
+
+		// Constrained High is a subset of High and High 4:4:4.
+		expect(isProfileSubsetOf(params_constrained_high, params_high)).toBe(true);
+		expect(isProfileSubsetOf(params_constrained_high, params_high444)).toBe(
+			true
+		);
+
+		// High is a subset of High 4:4:4.
+		expect(isProfileSubsetOf(params_high, params_high444)).toBe(true);
+	});
+
+	test('profile is not subset', () => {
+		// Standard Baseline is not a subset of Main/High.
+		expect(isProfileSubsetOf(params_baseline, params_main)).toBe(false);
+		expect(isProfileSubsetOf(params_baseline, params_constrained_high)).toBe(
+			false
+		);
+		expect(isProfileSubsetOf(params_baseline, params_high)).toBe(false);
+		expect(isProfileSubsetOf(params_baseline, params_high444)).toBe(false);
+
+		// Main allows interlaced video, Constrained High does not.
+		expect(isProfileSubsetOf(params_main, params_constrained_high)).toBe(false);
+
+		// Higher profiles are not subsets of lower profiles.
+		expect(isProfileSubsetOf(params_baseline, params_cb)).toBe(false);
+		expect(isProfileSubsetOf(params_main, params_cb)).toBe(false);
+		expect(isProfileSubsetOf(params_high, params_main)).toBe(false);
+		expect(isProfileSubsetOf(params_high444, params_high)).toBe(false);
 	});
 });
 

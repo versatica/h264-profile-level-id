@@ -1,3 +1,4 @@
+import { builtinModules } from 'node:module';
 import eslint from '@eslint/js';
 import tsEslint from 'typescript-eslint';
 import jestEslint from 'eslint-plugin-jest';
@@ -8,7 +9,7 @@ const config = tsEslint.config(
 	{
 		languageOptions: {
 			sourceType: 'module',
-			globals: { ...globals.browser },
+			globals: { ...globals.node },
 		},
 		linterOptions: {
 			noInlineConfig: false,
@@ -108,18 +109,20 @@ const config = tsEslint.config(
 			yoda: 2,
 		},
 	},
-	// NOTE: We need to apply this only to .ts files (and not to .mjs files).
+	// NOTE: We need to apply this only to .ts source files (and not to .mjs
+	// files).
 	...tsEslint.configs.recommendedTypeChecked.map(item => ({
 		...item,
 		files: ['src/**/*.ts'],
 	})),
-	// NOTE: We need to apply this only to .ts files (and not to .mjs files).
+	// NOTE: We need to apply this only to .ts source files (and not to .mjs
+	// files).
 	...tsEslint.configs.stylisticTypeChecked.map(item => ({
 		...item,
 		files: ['src/**/*.ts'],
 	})),
 	{
-		name: 'mediasoup-client .ts files',
+		name: '.ts source files',
 		files: ['src/**/*.ts'],
 		languageOptions: {
 			parserOptions: {
@@ -143,27 +146,60 @@ const config = tsEslint.config(
 			],
 			// We want to use `type` instead of `interface`.
 			'@typescript-eslint/consistent-type-definitions': 0,
-			// Sorry, we need many `any` usage.
-			'@typescript-eslint/no-explicit-any': 0,
-			'@typescript-eslint/no-unsafe-member-access': 0,
-			'@typescript-eslint/no-unsafe-assignment': 0,
-			'@typescript-eslint/no-unsafe-call': 0,
-			'@typescript-eslint/no-unsafe-return': 0,
-			'@typescript-eslint/no-unsafe-argument': 0,
-			'@typescript-eslint/consistent-indexed-object-style': 0,
-			'@typescript-eslint/no-empty-function': 0,
-			'@typescript-eslint/require-await': 0,
-			'@typescript-eslint/restrict-template-expressions': 0,
-			'@typescript-eslint/no-duplicate-type-constituents': [
+			'@typescript-eslint/explicit-function-return-type': [
 				2,
-				{ ignoreUnions: true },
+				{ allowExpressions: true },
 			],
-			'@typescript-eslint/unbound-method': 0,
-			'@typescript-eslint/prefer-string-starts-ends-with': 0,
+			'@typescript-eslint/no-inferrable-types': 0,
+			'@typescript-eslint/restrict-template-expressions': 0,
+			// NOTE: `??=` (ES2021) is emitted as is and some browsers don't
+			// support it.
+			'@typescript-eslint/prefer-nullish-coalescing': 0,
+			'@typescript-eslint/require-await': 0,
+			'@typescript-eslint/no-empty-function': 0,
+			'@typescript-eslint/no-unsafe-call': 0,
 		},
 	},
 	{
-		name: 'mediasoup-client .ts test files',
+		name: '.ts library files',
+		files: ['src/**/*.ts'],
+		ignores: ['src/test/**/*.ts'],
+		rules: {
+			// NOTE: The library must also work in the browser, so Node.js and Jest
+			// globals and Node.js modules are disallowed (except in tests).
+			'no-restricted-globals': [
+				2,
+				'Buffer',
+				'process',
+				'global',
+				'require',
+				'module',
+				'exports',
+				'__dirname',
+				'__filename',
+				'setImmediate',
+				'clearImmediate',
+				'describe',
+				'test',
+				'it',
+				'expect',
+				'beforeEach',
+				'afterEach',
+				'beforeAll',
+				'afterAll',
+				'jest',
+			],
+			'no-restricted-imports': [
+				2,
+				{
+					paths: builtinModules.filter(name => name !== 'events'),
+					patterns: [{ group: ['node:*'] }],
+				},
+			],
+		},
+	},
+	{
+		name: '.ts test files',
 		...jestEslint.configs['flat/recommended'],
 		files: ['src/test/**/*.ts'],
 		rules: {
