@@ -23,6 +23,12 @@ describe('parseProfileLevelId()', () => {
 		expect(parseProfileLevelId('42C02A')?.level).toBe(Level.L4_2);
 
 		expect(parseProfileLevelId('640c34')?.level).toBe(Level.L5_2);
+
+		expect(parseProfileLevelId('4d003c')?.level).toBe(Level.L6);
+
+		expect(parseProfileLevelId('4d003d')?.level).toBe(Level.L6_1);
+
+		expect(parseProfileLevelId('4d003e')?.level).toBe(Level.L6_2);
 	});
 
 	test('Profile.ConstrainedBaseline', () => {
@@ -400,6 +406,12 @@ describe('supportedLevel()', () => {
 		expect(supportedLevel(1280 * 720, 30)).toBe(Level.L3_1);
 
 		expect(supportedLevel(1920 * 1280, 60)).toBe(Level.L4_2);
+
+		expect(supportedLevel(8192 * 4352, 30)).toBe(Level.L6);
+
+		expect(supportedLevel(8192 * 4352, 60)).toBe(Level.L6_1);
+
+		expect(supportedLevel(8192 * 4352, 120)).toBe(Level.L6_2);
 	});
 
 	test('invalid values', () => {
