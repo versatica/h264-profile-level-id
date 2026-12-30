@@ -35,6 +35,9 @@ export enum Level {
 	L5 = 50,
 	L5_1 = 51,
 	L5_2 = 52,
+	L6 = 60,
+	L6_1 = 61,
+	L6_2 = 62,
 }
 
 /**
@@ -220,6 +223,21 @@ const LevelConstraints: LevelConstraint[] = [
 		max_macroblock_frame_size: 36864,
 		level: Level.L5_2,
 	},
+	{
+		max_macroblocks_per_second: 4177920,
+		max_macroblock_frame_size: 139264,
+		level: Level.L6,
+	},
+	{
+		max_macroblocks_per_second: 8355840,
+		max_macroblock_frame_size: 139264,
+		level: Level.L6_1,
+	},
+	{
+		max_macroblocks_per_second: 16711680,
+		max_macroblock_frame_size: 139264,
+		level: Level.L6_2,
+	},
 ];
 
 /**
@@ -273,7 +291,10 @@ export function parseProfileLevelId(str: string): ProfileLevelId | undefined {
 		case Level.L4_2:
 		case Level.L5:
 		case Level.L5_1:
-		case Level.L5_2: {
+		case Level.L5_2:
+		case Level.L6:
+		case Level.L6_1:
+		case Level.L6_2: {
 			level = level_idc;
 
 			break;
@@ -507,6 +528,18 @@ export function levelToString(level: Level): string | undefined {
 
 		case Level.L5_2: {
 			return '5.2';
+		}
+
+		case Level.L6: {
+			return '6';
+		}
+
+		case Level.L6_1: {
+			return '6.1';
+		}
+
+		case Level.L6_2: {
+			return '6.2';
 		}
 
 		default: {
